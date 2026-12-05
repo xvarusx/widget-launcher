@@ -218,7 +218,7 @@ Dialog {
                     dialog.monitors = JSON.parse(this.text).monitors || []
                     dialog.selectedMonitor = dialog.monitors.length
                         ? (dialog.monitors.find(m => m.focused) || dialog.monitors[0]).name : ""
-                    dialog.seedDraft()
+                    dialog.loadProfile()
                 } catch (error) {
                     dialog.statusText = "Monitor detection failed: " + error
                 }
@@ -267,6 +267,5 @@ Dialog {
 
     onOpened: {
         monitorProcess.running = true
-        loadProfile()
     }
 }
