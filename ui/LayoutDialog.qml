@@ -19,6 +19,7 @@ Dialog {
     property int snap: 16
     property var draft: ({})
     property var monitors: []
+    property string selectedMonitor: ""
     property string statusText: "Drag widgets to position them, or choose Auto arrange."
     property bool loading: false
 
@@ -86,6 +87,12 @@ Dialog {
                 model: ["Grid", "Stack", "Freeform"]
                 currentIndex: dialog.mode === "stack" ? 1 : dialog.mode === "freeform" ? 2 : 0
                 onActivated: dialog.mode = ["grid", "stack", "freeform"][currentIndex]
+            }
+            ComboBox {
+                Layout.preferredWidth: 150
+                model: dialog.monitors.map(m => m.name)
+                currentIndex: Math.max(0, dialog.monitors.findIndex(m => m.name === dialog.selectedMonitor))
+                onActivated: dialog.selectedMonitor = dialog.monitors[currentIndex].name
             }
             ComboBox {
                 model: ["8 px", "16 px", "24 px", "32 px"]
@@ -179,8 +186,7 @@ Dialog {
                             const old = Object.assign({}, next[widgetTile.modelData.name] || {})
                             old.x = widgetTile.x / Math.max(1, canvas.width)
                             old.y = widgetTile.y / Math.max(1, canvas.height)
-                            old.monitor = dialog.monitors.length
-                                ? (dialog.monitors.find(m => m.focused) || dialog.monitors[0]).name : ""
+                            old.monitor = dialog.selectedMonitor
                             next[widgetTile.modelData.name] = old
                             dialog.draft = next
                         }
@@ -210,6 +216,8 @@ Dialog {
             onStreamFinished: {
                 try {
                     dialog.monitors = JSON.parse(this.text).monitors || []
+                    dialog.selectedMonitor = dialog.monitors.length
+                        ? (dialog.monitors.find(m => m.focused) || dialog.monitors[0]).name : ""
                     dialog.seedDraft()
                 } catch (error) {
                     dialog.statusText = "Monitor detection failed: " + error
