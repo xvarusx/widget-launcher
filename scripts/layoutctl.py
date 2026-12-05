@@ -175,6 +175,8 @@ def main(argv):
             if error:
                 raise ValueError(error)
             profile = read_profile(name)
+            for widget in widgets:
+                widget["layout"] = profile.get("widgets", {}).get(str(widget.get("name", "")), {})
             profile["mode"] = mode
             profile["widgets"] = arrange(name, mode, widgets, monitor_list, profile.get("snap", 16))
             emit({"profile": profile})
