@@ -130,6 +130,14 @@ PanelWindow {
                     Layout.preferredWidth: 44
                     Layout.preferredHeight: 44
                     themeColors: window.palette
+                    text: "▦"
+                    onClicked: layoutDialog.open()
+                }
+
+                ThemedButton {
+                    Layout.preferredWidth: 44
+                    Layout.preferredHeight: 44
+                    themeColors: window.palette
                     text: "⛭"
                     onClicked: settingsDialog.open()
                 }
@@ -246,6 +254,12 @@ PanelWindow {
             }
         }
         }
+    }
+
+    LayoutDialog {
+        id: layoutDialog
+        service: window.service
+        anchors.centerIn: parent
     }
 
     SettingsDialog {
