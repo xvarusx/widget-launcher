@@ -84,6 +84,48 @@ def list_profiles():
     return result
 
 
+def resolve_collisions(widgets, monitor_list, snap=16):
+    """Nudge intersecting rectangles down/right in logical pixels."""
+    by_name = {m["name"]: m for m in monitor_list}
+    primary = next((m for m in monitor_list if m["focused"]), monitor_list[0] if monitor_list else None)
+    placed = []
+    for name, item in sorted(widgets.items(), key=lambda pair: (pair[1].get("order", 0), pair[0])):
+        monitor = by_name.get(item.get("monitor")) or primary
+        if monitor is None:
+            placed.append((name, item))
+            continue
+        area_w = max(1, monitor["width"] - monitor["reserved"][1] - monitor["reserved"][3])
+        area_h = max(1, monitor["height"] - monitor["reserved"][0] - monitor["reserved"][2])
+        width = min(int(item["width"]), area_w)
+        height = min(int(item["height"]), area_h)
+        x = min(max(0, int(float(item["x"]) * area_w)), area_w - width)
+        y = min(max(0, int(float(item["y"]) * area_h)), area_h - height)
+        step = max(1, int(snap))
+        def overlaps(px, py, other):
+            if other.get("monitor") != monitor["name"]:
+                return False
+            ox = int(float(other["x"]) * area_w)
+            oy = int(float(other["y"]) * area_h)
+            return px < ox + int(other["width"]) and px + width > ox and py < oy + int(other["height"]) and py + height > oy
+        attempts = 0
+        while any(overlaps(x, y, other) for _, other in placed) and attempts < 500:
+            y += step
+            if y + height > area_h:
+                y = 0
+                x += step
+            if x + width > area_w:
+                x = max(0, area_w - width)
+                y = max(0, area_h - height)
+                break
+            attempts += 1
+        item["x"] = round(x / area_w, 5)
+        item["y"] = round(y / area_h, 5)
+        item["width"] = width
+        item["height"] = height
+        placed.append((name, item))
+    return widgets
+
+
 def save_profile(name, data):
     if not isinstance(data, dict):
         raise ValueError("Layout payload must be an object.")
@@ -106,6 +148,8 @@ def save_profile(name, data):
             "height": max(80, min(1600, int(item.get("height", 240)))),
             "order": max(0, int(item.get("order", 0))),
         }
+    monitor_list, _ = monitors()
+    clean = resolve_collisions(clean, monitor_list, snap)
     path = profile_path(name)
     LAYOUT_ROOT.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
@@ -148,7 +192,7 @@ def arrange(name, mode, widgets, monitor_list, snap=16):
         x, y = max(0, min(1, x)), max(0, min(1, y))
         result[key] = {"monitor": monitor["name"], "x": x, "y": y,
                        "width": width, "height": height, "order": index}
-    return result
+    return resolve_collisions(result, monitor_list, snap)
 
 
 def main(argv):
@@ -175,6 +219,8 @@ def main(argv):
             if error:
                 raise ValueError(error)
             profile = read_profile(name)
+            for widget in widgets:
+                widget["layout"] = profile.get("widgets", {}).get(str(widget.get("name", "")), {})
             profile["mode"] = mode
             profile["widgets"] = arrange(name, mode, widgets, monitor_list, profile.get("snap", 16))
             emit({"profile": profile})
