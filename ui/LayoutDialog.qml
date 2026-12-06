@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "components"
 
 Dialog {
     id: dialog
@@ -83,18 +84,23 @@ Dialog {
                 color: dialog.palette.foreground
                 onTextEdited: dialog.profileName = text
             }
-            ComboBox {
+            ThemeComboBox {
+                Layout.preferredWidth: 125
+                themePalette: dialog.palette
                 model: ["Grid", "Stack", "Freeform"]
                 currentIndex: dialog.mode === "stack" ? 1 : dialog.mode === "freeform" ? 2 : 0
                 onActivated: dialog.mode = ["grid", "stack", "freeform"][currentIndex]
             }
-            ComboBox {
+            ThemeComboBox {
                 Layout.preferredWidth: 150
+                themePalette: dialog.palette
                 model: dialog.monitors.map(m => m.name)
                 currentIndex: Math.max(0, dialog.monitors.findIndex(m => m.name === dialog.selectedMonitor))
                 onActivated: dialog.selectedMonitor = dialog.monitors[currentIndex].name
             }
-            ComboBox {
+            ThemeComboBox {
+                Layout.preferredWidth: 90
+                themePalette: dialog.palette
                 model: ["8 px", "16 px", "24 px", "32 px"]
                 currentIndex: [8, 16, 24, 32].indexOf(dialog.snap) < 0 ? 1 : [8,16,24,32].indexOf(dialog.snap)
                 onActivated: dialog.snap = [8, 16, 24, 32][currentIndex]
@@ -111,9 +117,22 @@ Dialog {
                 color: dialog.palette.dark_foreground
                 elide: Text.ElideRight
             }
-            Button { text: "Load"; onClicked: dialog.loadProfile() }
-            Button { text: "Auto arrange"; onClicked: dialog.autoArrange() }
-            Button { text: "Save"; onClicked: dialog.saveProfile() }
+            ThemedButton {
+                themeColors: dialog.palette
+                text: "Load"
+                onClicked: dialog.loadProfile()
+            }
+            ThemedButton {
+                themeColors: dialog.palette
+                text: "Auto arrange"
+                onClicked: dialog.autoArrange()
+            }
+            ThemedButton {
+                themeColors: dialog.palette
+                accent: true
+                text: "Save"
+                onClicked: dialog.saveProfile()
+            }
         }
 
         Rectangle {
@@ -206,7 +225,11 @@ Dialog {
 
     footer: DialogButtonBox {
         alignment: Qt.AlignRight
-        Button { text: "Close"; DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+        ThemedButton {
+            themeColors: dialog.palette
+            text: "Close"
+            DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+        }
     }
 
     Process {
